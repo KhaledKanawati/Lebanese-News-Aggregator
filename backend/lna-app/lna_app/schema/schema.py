@@ -5,6 +5,7 @@ from uuid import UUID, uuid4
 
 from pydantic import BaseModel, EmailStr, Field
 
+
 class Language(str, Enum):
     ENGLISH = "en"
     ARABIC = "ar"
