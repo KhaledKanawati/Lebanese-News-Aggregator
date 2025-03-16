@@ -94,12 +94,21 @@ export default function SearchAppBar({ language, setLanguage }: SearchAppBarProp
         </Typography>
 
         <Search sx={{ 
+<<<<<<< HEAD
           width: isRTL ? 300 : 300, // Consistent width
           marginLeft: isRTL ? 2 : 0,
           marginRight: isRTL ? 0 : 2
         }}>
           <SearchIconWrapper sx={{ 
             [isRTL ? 'right' : 'left']: 0 // Dynamic positioning
+=======
+          width: isRTL ? 100 : 100, 
+          marginLeft: isRTL ? 1: 0,
+          marginRight: isRTL ? 0 : 1
+        }}>
+          <SearchIconWrapper sx={{ 
+            [isRTL ? 'right' : 'left']: 0 
+>>>>>>> main
           }}>
             <SearchIcon sx={{ color: 'text.secondary' }} />
           </SearchIconWrapper>

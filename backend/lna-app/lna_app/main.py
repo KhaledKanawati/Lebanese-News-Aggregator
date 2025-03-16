@@ -1,36 +1,40 @@
+import os
+from contextlib import asynccontextmanager
+
+from dotenv import load_dotenv
 from fastapi import FastAPI
-
-from fastapi.middleware.cors import CORSMiddleware
-\
-from .api.news import router as news_router
-from .api.users import router as users_router
+from lna_db.db.mock_db import init_mock_db
+from lna_db.db.mongo import init_database
+from lna_app.api import news
 
 
-app = FastAPI(title="LNA App", description="this is the LNA App")
+@asynccontextmanager
+async def lifespan(app: FastAPI):  # pyre-ignore
+    """Lifespan context manager for FastAPI application.
+
+    Handles startup and shutdown events:
+    - Startup: Initialize database and Beanie ODM
+    - Shutdown: Any cleanup if needed
+    """
+    # Startup
+    load_dotenv()
+    use_mock_db = os.environ.get("USE_MOCK_DB", "false").lower() == "true"
+    if use_mock_db:
+        await init_mock_db()
+    else:
+        await init_database()
+    yield
+    # Shutdown (if we need cleanup later)
 
 
-# Configure CORS
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=["http://localhost:5173"],  # Specify the frontend host here
-    allow_credentials=True,
-    allow_methods=["*"],  # Allows all methods
-    allow_headers=["*"],  # Allows all headers
+app = FastAPI(
+    title="LNA API",
+    lifespan=lifespan,
 )
 
-@app.get("/")
-async def root():
-    return {
-        "message": "Nothing to see here! Click here to join the party -> http://localhost:8000/hello-world 🎉",
-        "docs": "Check out the API docs at http://localhost:8000/docs"
-    }
+app.include_router(news.router, prefix="/api/news")
 
-@app.get("/hello-world")
-async def hello_world():
-    return {"message": "Hello World"}
+if __name__ == "__main__":
+    import uvicorn
 
-#api for the news
-app.include_router(news_router)
-
-#api for the user info 
-app.include_router(users_router)
+    uvicorn.run(app, host="0.0.0.0", port=8000, reload=True)

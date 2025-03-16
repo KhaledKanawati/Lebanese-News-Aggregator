@@ -4,7 +4,7 @@
 
 ### Prerequisites
 
-- Python 3.13 or higher
+- Python 3.11 or higher
 - Poetry (Python package manager)
 
 ### Installation
@@ -29,6 +29,12 @@ poetry install
 1. Activate the poetry environment:
 For details, see the [Poetry documentation on environment activation](https://python-poetry.org/docs/managing-environments/#bash-csh-zsh)
 
+   a. On macOS/Linux:
+   ```bash
+   cd backend/lna-app
+   eval $(poetry env activate)
+   ```
+
 2. Start the development server:
 
 **On macOS/Linux:**
@@ -42,3 +48,12 @@ python -m uvicorn lna_app.main:app --reload
 ```
 
 The application will be available at `http://localhost:8000`
+
+### Running Tests
+
+To run the tests:
+```bash
+python -W all -m unittest discover -v tests
+```
+
+The `-W all` flag enables all warnings, which helps catch potential issues early in development.

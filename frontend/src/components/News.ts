@@ -1,5 +1,6 @@
 export class News {
   constructor(
+<<<<<<< HEAD
     public id: string,
     public title: string,
     public summary: string,
@@ -13,3 +14,13 @@ export class News {
     }>
   ) {}
 }
+=======
+    public title: string,
+    public content: string,
+    public imageUrl: string | { default: string }, 
+    public details: string,
+    public sources: Array<{ name: string; url: string }>,
+    public date: Date
+  ) {}
+}
+>>>>>>> main
