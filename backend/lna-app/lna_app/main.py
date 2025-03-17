@@ -7,6 +7,7 @@ from lna_db.db.mock_db import init_mock_db
 from lna_db.db.mongo import init_database
 
 from lna_app.api import news
+from fastapi.middleware.cors import CORSMiddleware
 
 
 @asynccontextmanager
@@ -31,6 +32,20 @@ async def lifespan(app: FastAPI):  # pyre-ignore
 app = FastAPI(
     title="LNA API",
     lifespan=lifespan,
+)
+
+# Allow frontend origin
+origins = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+]
+
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=origins,  # Allow only frontend
+    allow_credentials=True,
+    allow_methods=["*"],  # Allow all methods (GET, POST, etc.)
+    allow_headers=["*"],  # Allow all headers
 )
 
 app.include_router(news.router, prefix="/api/news")
