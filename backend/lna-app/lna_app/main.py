@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 async def lifespan(app: FastAPI):  # pyre-ignore
     """Lifespan context manager for FastAPI application.
 
-    Handles startup and shutdown events:
+    Handles startup and shutdown events:A
     - Startup: Initialize database and Beanie ODM
     - Shutdown: Any cleanup if needed
     """
