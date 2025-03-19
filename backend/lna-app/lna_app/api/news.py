@@ -10,9 +10,6 @@ router = APIRouter()
 @router.get("/stories", response_model=AggregatedStoryListResponse)
 async def get_stories() -> AggregatedStoryListResponse:
     """Fetch and return all stories from the mock DB."""
-    await init_mock_db()
-
-    # Fetch stories
     stories = await get_stories_paginated()
 
     return AggregatedStoryListResponse(stories=stories)
