@@ -33,11 +33,7 @@ app = FastAPI(
     title="LNA API",
     lifespan=lifespan,
 )
-
-# Allow frontend origin
 origins = [
-    "http://localhost:5173",
-    "http://127.0.0.1:5173",
     "https://lna.onrender.com",
 ]
 
