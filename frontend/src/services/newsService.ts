@@ -1,24 +1,29 @@
+import defaultImage from '../assets/image.png';
+import { News } from '../components/News'; // Update path as needed
 
-import defaultImage from '../assets/image.png'; // Import fallback image
-
-export const fetchNews = async () => {
-    try {
-      const response = await fetch("https://www.lna-news.com/api/news/stories");
-      if (!response.ok) {
-        throw new Error("Failed to fetch news");
-      }
-      const data = await response.json();
-      return data.stories.map((newsItem: any) => ({
-        ...newsItem,
-        imageUrl: newsItem.imageUrl || defaultImage,
-        content: newsItem.summary, // Use summary as content if content is not provided
-        details: "Details not available", // Placeholder
-        sources: [], // Empty array or placeholder sources
-        date: new Date(newsItem.publish_date) // Convert publish_date to Date object
-    }));
-    } catch (error) {
-      console.error("Error fetching news:", error);
-      return [];
+export const fetchNews = async (): Promise<News[]> => {
+  try {
+    const response = await fetch("https://www.lna-news.com/api/news/stories");
+    if (!response.ok) {
+      throw new Error("Failed to fetch news");
     }
-  };
-  
+
+    const data = await response.json();
+
+    // Convert each raw story into an instance of the News class
+    return data.stories.map(
+      (story: any) =>
+        new News(
+          story.title,
+          story.summary || "No summary available",
+          story.language,    
+          story.imageUrl || defaultImage,                  // imageUrl fallback
+          [],                                              // sources placeholder
+          new Date(story.publish_date)                     // Date conversion
+        )
+    );
+  } catch (error) {
+    console.error("Error fetching news:", error);
+    return [];
+  }
+};

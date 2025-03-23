@@ -24,19 +24,16 @@ export default function NewsCard({ newsItem, language }: NewsCardProps) {
   const [showAllSources, setShowAllSources] = React.useState(false);
   const isRTL = language === 'ar';
 
-  // 🛠️ Safe image handling
   const imageUrl =
     newsItem.imageUrl && typeof newsItem.imageUrl === 'string'
       ? newsItem.imageUrl
       : defaultImage;
 
-  // 🛠️ Safe content handling
-  const contentText = newsItem.content || ''; // Prevent errors if `content` is undefined
+  const contentText = newsItem.summary || ''; // Prevent errors if `content` is undefined
   const contentPreview = contentText.split('\n')[0];
   const fullContent = contentText;
   const hasMoreContent = contentText.includes('\n');
 
-  // 🛠️ Safe sources handling
   const sources = Array.isArray(newsItem.sources) ? newsItem.sources : [];
   const visibleSources = showAllSources ? sources : sources.slice(0, 2);
   const hasMoreSources = sources.length > 2;
