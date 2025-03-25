@@ -11,7 +11,7 @@ async def get_stories_enriched():
 
         articles = await Article.find({"_id": {"$in": article_ids}}).to_list()
 
-        source_ids = list({article.source_id for article in articles})
+        source_ids = list(set(article.source_id for article in articles))
         sources = await Source.find({"_id": {"$in": source_ids}}).to_list()
         source_map = {
             str(source.id): {
