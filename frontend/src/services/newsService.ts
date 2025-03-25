@@ -23,9 +23,22 @@ interface Story {
   articles: Article[];
 }
 
-export const fetchNews = async (): Promise<News[]> => {
+interface FetchNewsParams {
+  startTime: string;
+  offset: number;
+  pageSize: number;
+}
+
+export const fetchNews = async ({
+  startTime,
+  offset,
+  pageSize,
+}: FetchNewsParams): Promise<News[]> => {
   try {
-    const response = await fetch(`${DOMAIN}/api/news/stories`);
+    const url = `${DOMAIN}/api/news/stories?start_time=${startTime}&offset=${offset}&page_size=${pageSize}`;
+    console.log("Requesting stories from:", url);
+
+    const response = await fetch(url);
     if (!response.ok) {
       throw new Error("Failed to fetch news");
     }
@@ -41,7 +54,7 @@ export const fetchNews = async (): Promise<News[]> => {
         : [];
 
       const uniqueSources: Source[] = Array.from(
-        new Map<string, Source>(sources.map((s) => [s.name, s])).values()
+        new Map(sources.map((s) => [s.name, s])).values()
       );
 
       return new News(

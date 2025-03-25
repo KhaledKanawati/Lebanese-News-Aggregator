@@ -1,17 +1,21 @@
 from uuid import UUID
+from datetime import datetime
 from lna_db.models.news import AggregatedStory as DbAggregatedStory, Article, Source
 
-async def get_stories_enriched():
-    db_stories = await DbAggregatedStory.find_all().to_list()
+async def get_stories_enriched(start_time: datetime, offset: int, page_size: int):
+    # Filter by publish_date
+    db_stories = await DbAggregatedStory.find(
+        {"publish_date": {"$gt": start_time}}
+    ).sort([("publish_date", -1), ("_id", -1)]).skip(offset).limit(page_size).to_list()
+
     enriched_stories = []
 
     for story in db_stories:
-        # Convert to UUIDs just in case they're strings
         article_ids = [UUID(str(aid)) for aid in story.article_ids]
-
         articles = await Article.find({"_id": {"$in": article_ids}}).to_list()
 
-        source_ids = list(set(article.source_id for article in articles))
+        # Ensure uniqueness of source_ids
+        source_ids = list({article.source_id for article in articles})
         sources = await Source.find({"_id": {"$in": source_ids}}).to_list()
         source_map = {
             str(source.id): {
