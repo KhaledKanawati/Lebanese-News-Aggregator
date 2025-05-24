@@ -17,17 +17,20 @@ from bson import ObjectId
 from motor.motor_asyncio import AsyncIOMotorClient
 from my_types import Language  # type: ignore
 from news import Article  # type: ignore
-def get_category_main_pages(main_url):
-    html = requests.get(main_url)
-    tags = BeautifulSoup(html.text, "html.parser")
+def get_category_main_pages(html):
+    try:
+        html = url_to_html(html)
+    except:
+        logging.info("already an html")
+    tags = BeautifulSoup(html, "html.parser")
+
     menu_tags = tags.find("div", class_="menu")
+
     main_page_links = menu_tags.find_all("a", href=True)
 
     # let's process links so that later on we could scrape the main pages
-    main_pages_to_scrape = normalize_links(main_url, main_page_links)
+    main_pages_to_scrape = normalize_links(main_page_links)
 
-    # since we will scrape the main page too, we will add it to this list
-    main_pages_to_scrape.append(main_url)
     return main_pages_to_scrape
 
     # PREPROCESS
@@ -168,10 +171,10 @@ def get_language(content):
             return Language.ARABIC
     return Language.UNKNOWN
 
-def normalize_links(url, list_urls):
+def normalize_links(list_urls):
     for link in list_urls:
-        if "https://" not in str(link):  #
-            link = url + str(link)  #
+        if "https://www.annahar.com/" not in str(link):  #
+            link = "https://www.annahar.com/" + str(link)  #
     return list_urls
 
 def unify_date_mayadeen(date):
@@ -209,7 +212,7 @@ def unify_date_mayadeen(date):
     # default ...
     return False
 
-def unify_dates(date):
+def unify_dates(date_i):
     month_dict = {
         "January": 1,
         "February": 2,
@@ -230,42 +233,43 @@ def unify_dates(date):
     # so we'll dissect based on space and we'll search in the dictionary
     # additionally the dates look like the following: '25-03-2025 | 09:52'
     # and sometimes gives: 'March 24'
-    if date.split()[0] in month_dict:
-        date = datetime(
+    if date_i.split()[0] in month_dict:
+        date_i = datetime(
             2025,
-            month_dict[date.split()[0]],
-            int(date.split()[1]),
+            month_dict[date_i.split()[0]],
+            int(date_i.split()[1]),
             datetime.now().hour,
             0,
             0,
             tzinfo=UTC,
         )  # hours and minutes are not available
-        return date
-    day_month_year = date.split("|")[0].split(":")
-    hour_minute = date.split("|")[1]
-    date = datetime(
-        int(day_month_year[0].split("-")[2]),
-        int(day_month_year[0].split("-")[1]),
-        int(day_month_year[0].split("-")[0]),
-        int(hour_minute.split(":")[0]),
-        int(hour_minute.split(":")[1]),
-        0,
-        tzinfo=UTC,
-    )
-    return date
+        return date_i
+    try:
+        day_month_year = date_i.split("|")[0].split(":")
+        hour_minute = date_i.split("|")[1]
+        date_i = datetime(
+            int(day_month_year[0].split("-")[2]),
+            int(day_month_year[0].split("-")[1]),
+            int(day_month_year[0].split("-")[0]),
+            int(hour_minute.split(":")[0]),
+            int(hour_minute.split(":")[1]),
+            0,
+            tzinfo=UTC,
+        )
+        return date_i
+    except:
+        return datetime.now()
 
 # SCRAPE / PROCESSING:
-def get_link_add_meta_data_to_dataset(main_url, news_tag):
-    date = news_tag.find("div", class_="listingDate").contents[
-        -1
-    ]  # .contents will take the content of the direct children of this div as alist
+def get_link_add_meta_data_to_dataset(news_tag):
+    date = news_tag.find("div", class_="listingDate").contents[-1]  # .contents will take the content of the direct children of this div as alist
     date = unify_dates(date.strip())
     title = news_tag.find("div", class_="listingTitle")
 
     link = title.find("a", href=True)
     scrape_link = ""
-    if main_url not in link["href"]:
-        scrape_link = main_url + link["href"]
+    if "https://www.annahar.com/" not in link['href']:
+        scrape_link = "https://www.annahar.com/" + link ['href']
     else:
         scrape_link = link["href"]
     if scrape_link not in good_links:
@@ -275,8 +279,7 @@ def get_link_add_meta_data_to_dataset(main_url, news_tag):
         publish_date = str(
             date
         )  # there is the content and the language that are left
-        return (scrape_link, title, summary, url, publish_date)
-    return False
+    return (scrape_link, title, summary, url, publish_date)
 
 def scrape_news(news_link):  # where ar is the article
     # if news_link not in good_links:
@@ -293,9 +296,23 @@ def scrape_news(news_link):  # where ar is the article
 
 # return "", Language.FRENCH
 
-async def scrape_main_page(main_link):
-    html = requests.get(main_link)
-    tags = BeautifulSoup(html.text, "html.parser")
+def scrape_main_page(main_html):
+    try:
+        if "https://www.annahar.com" not in main_html:
+            url = "https://www.annahar.com" + main_html
+        else:
+            url = main_html
+        scrape_html = url_to_html(url) #this is the case of normal link and not the specified unit test htmls
+    except:
+        logging.info("already an html")
+    try:
+        #case where it is the html href
+        # print(main_html)
+        with open("annahar/"+ main_html, 'r' , encoding = 'utf-8') as file:
+            scrape_html = file.read()
+    except:
+        logging.info("it is not a unit test")
+    tags = BeautifulSoup(scrape_html, "html.parser")
 
     # we notice it is inside the tag div with class litingInfos:
     news = tags.find_all("div", class_="listingInfos")
@@ -305,7 +322,7 @@ async def scrape_main_page(main_link):
         # #handling the case where the link is already visited
         #     return False
         (scrape_link, title_i, summary_i, url_i, publish_date_i) = (
-            get_link_add_meta_data_to_dataset(main_link, info)
+            get_link_add_meta_data_to_dataset(info) #info being the tag
         )  #
         try:
             # print("started scraping link: ", scrape_link)
@@ -336,15 +353,25 @@ async def scrape_main_page(main_link):
             garbage_links.add(scrape_link)
 
 # FINAL:
-async def scrape_alnahar(main_url):
+def scrape_alnahar(main_html):
+    print("start")
     some_error = []
-    main_pages = get_category_main_pages(main_url)
-    for main_page in main_pages:
+    try:
+        main_html = url_to_html(main_html)
+    except:
+        print("already an html")
+    main_pages = get_category_main_pages(main_html)
+    for main_page_html in main_pages:
+        #if main_page was not html:
+        #normalize the link and transform into html
         try:
-            main_page = main_url + main_page["href"]  #
-            await scrape_main_page(main_page)
+            scrape_main_page(main_page_html['href'])
         except Exception as _:
-            some_error.append(main_page)
+            some_error.append(main_page_html)
+
+def url_to_html(url):
+    html = requests.get(url).text
+    return html
 
 async def scrape_mayadeen_rss(xml):
     xml_almayadeen = requests.get(xml)
