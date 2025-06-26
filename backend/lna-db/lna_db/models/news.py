@@ -4,6 +4,8 @@ from uuid import uuid4
 
 from beanie import Document, Indexed
 from pydantic import EmailStr, Field
+from typing import List
+
 
 from lna_db.core.types import Language, UUIDstr
 
@@ -111,6 +113,14 @@ class Article(TimeStampedModel):
             "Link associated with the article, extratced and set alongside the other "
             "fields of the article."
         ),
+    )
+
+    vector:List[float] = Field(
+        default = [0.0],
+        description = (
+            "The vector that is associated with the article's text i.e. a quantitative representation of"
+            "the article's words"
+        )
     )
 
     class Config:
