@@ -1,7 +1,9 @@
 from cohere import Client, EmbedByTypeResponseEmbeddings
+from typing import Protocol
 from lna_db.models.news import Article
 from typing import List
 from lna_db.db.db import initialize
+from pandas import DataFrame, Series
 
 import time
 
@@ -11,24 +13,15 @@ dotenv.load_dotenv()
 
 client = Client(client_name= "Ibrahim Khaled", api_key= os.environ.get('COHERE_API'), )
 
-async def vector_article(articles: list[Article])-> None:
+async def populate_articles_embeddings(articles: list[Article])-> None:
     """
     Takes as input the list of articles(in our case in the last 3 days) and transforms them into vectors using cohere
     """
 
-    #Connecting to DB:
-    username = os.environ.get("username_of_db")
-    password = os.environ.get("password_of_db")
-    part2 = os.environ.get("mongo_uri_part2")
-
-    db = initialize(username=username, password=password, mongo_uri_part2=part2) if username and password and part2 else None
-    if not db:
-        raise ValueError("Database connection parameters are not set correctly.")
-
     timer: int = len(articles) // 90 #since we are limited to 100 requests per minute
 
-    for i in range(0, len(articles), timer):
-        batch = articles[i:i + timer]
+    for i in range(0, len(articles), 90):
+        batch = articles[i:i + 90]
         texts = [article.content for article in batch]
         response = client.v2.embed(
             texts=texts,
@@ -46,3 +39,20 @@ async def vector_article(articles: list[Article])-> None:
         for i, article in enumerate(batch):
             article.vector = vectors[i]
             await article.save()
+
+
+def df_to_article_list(df: DataFrame) -> list[Article]:
+
+    article_list: list[Article] = [
+        Article(
+            id= row["_id"],
+            uuid= row["uuid"],
+            source_id= row["source_id"],
+            url = row["url"],
+            publish_date= row["publish_date"],
+            title= row["title"],
+            content= row["content"],
+        )
+        for _,row in df.iterrows()
+    ]
+    return article_list
