@@ -22,7 +22,7 @@ async def populate_articles_embeddings(articles: list[Article])-> None:
 
     for i in range(0, len(articles), 90):
         batch = articles[i:i + 90]
-        texts = [article.content for article in batch]
+        texts = [article.title + article.content for article in batch]
         response = client.v2.embed(
             texts=texts,
             model="embed-v4.0",
