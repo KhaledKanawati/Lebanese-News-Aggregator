@@ -24,6 +24,7 @@ httpx = "^0.28.1"
 pyre-check = "^0.9.23"
 ipykernel = "^6.29.5"
 nbstripout = "^0.8.1"
+sentence_transformers = "^5.0.0"
 
 [build-system]
 requires = ["poetry-core"]

@@ -115,8 +115,8 @@ class Article(TimeStampedModel):
         ),
     )
 
-    vector:List[float] = Field(
-        default = [0.0],
+    embedding:list[float] = Field(
+        default = [],
         description = (
             "The vector that is associated with the article's text i.e. a quantitative representation of"
             "the article's words"
